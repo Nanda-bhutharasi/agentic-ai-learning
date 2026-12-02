@@ -1,0 +1,7 @@
+User: Alex
+
+Conversation:
+1. Hi
+2. What is Python?
+3. Explain AI agents
+4. What is LangGraph?

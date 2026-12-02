@@ -1,0 +1,4 @@
+I am learning Python.
+I want to become an AI Engineer.
+I am learning Agentic AI.
+My goal is to build real-world AI agents.
