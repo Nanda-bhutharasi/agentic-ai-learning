@@ -17,8 +17,10 @@ def divide(a, b):
     return a / b
 
 
-# Testing our calculator functions
-print("Addition:", add(20, 10))
-print("Subtraction:", subtract(20, 10))
-print("Multiplication:", multiply(20, 10))
-print("Division:", divide(20, 10))
+if __name__ == "__main__":
+    print("Addition:", add(20, 10))
+    print("Subtraction:", subtract(20, 10))
+    print("Multiplication:", multiply(20, 10))
+    print("Division:", divide(20, 10))
+    
+    
