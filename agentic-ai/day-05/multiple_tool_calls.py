@@ -131,14 +131,12 @@ tools = [
 
 # Provide the user's question to the LLM
 
+user_question = input("You: ")
+
 messages = [
     {
-        "role": "system",
-        "content": "When the user requests multiple independent calculations, call the appropriate tool for each calculation. Use all necessary tools."
-    },
-    {
         "role": "user",
-        "content": "Calculate 20 + 10 and 50 multiplied by 5. Give me both results."
+        "content": user_question
     }
 ]
 
@@ -154,7 +152,7 @@ response = client.chat.completions.create(
     model="openai/gpt-oss-120b",
     messages=messages,
     tools=tools,
-    tool_choice="auto"
+    tool_choice="required",
 )
 
 
@@ -164,7 +162,7 @@ response = client.chat.completions.create(
 
 # Extract the assistant's response
 message = response.choices[0].message
-print(message)
+# print(message)
 
 # ==========================================
 # 9. HANDLE TOOL CALLS
