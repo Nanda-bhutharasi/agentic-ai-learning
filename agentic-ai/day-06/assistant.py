@@ -9,9 +9,12 @@ from tools.calculator import add, subtract, multiply, divide
 
 load_dotenv()
 
-client = Groq(
-    api_key=os.getenv("GROQ_API_KEY")
-)
+api_key = os.getenv("GROQ_API_KEY")
+
+if not api_key:
+    raise ValueError("GROQ_API_KEY is missing. Check your .env file.")
+
+client = Groq(api_key=api_key)
 
 
 available_functions = {
@@ -127,64 +130,93 @@ tools = [
     },
 ]
 
-user_input = input("You: ")
+messages = [
+    {
+        "role": "system",
+        "content": """
+        You are a helpful personal AI assistant.
 
-if not user_input:
-    print("Please enter a question.")
-    exit()
-
-messages = [{
-    "role": "user",
-    "content": user_input
-}]
+        Follow these instructions:
+        1. Give clear and simple answers.
+        2. Keep responses concise unless more detail is requested.
+        3. Use available tools whenever appropriate.
+        4. Never invent tool execution results.
+        5. Maintain context throughout the conversation.
+        """
+    }
+]
 
 def execute_tool(function_name, arguments):
-    function_to_call = available_functions[function_name]
-    return function_to_call(**arguments)
+    try:
+        function_to_call = available_functions[function_name]
+        return function_to_call(**arguments)
 
-response = client.chat.completions.create(
+    except KeyError:
+        return "Error: Function not found!"
+
+    except TypeError:
+        return "Error: Invalid function arguments!"
+
+    except Exception:
+        return "Error: Something unexpected happened!"
+
+while True:
+
+    user_input = input("You: ").strip()
+
+    if user_input.lower().rstrip(".!") == "exit":
+        print("Assistant: Goodbye!")
+        break
+
+    if not user_input:
+        print("Please enter a question.")
+        continue
+
+    messages.append({
+        "role": "user",
+        "content": user_input
+    })
+    
+    response = client.chat.completions.create(
     model="openai/gpt-oss-120b",
     messages=messages,
     tools=tools,
     tool_choice="auto"
-)
-
-message = response.choices[0].message
-
-
-
-while message.tool_calls:
-    
-    messages.append(message)
-
-    for tool in message.tool_calls:
-
-        try:
-            function_name = tool.function.name
-            arguments = json.loads(tool.function.arguments)
-
-            result = execute_tool(function_name, arguments)
-
-        except KeyError:
-            result = "Error: Function not found!"
-
-        except TypeError:
-            result = "Error: Invalid function arguments!"
-
-        messages.append({
-            "role": "tool",
-            "tool_call_id": tool.id,
-            "content": str(result)
-        })
-        
-    response = client.chat.completions.create(
-            model="openai/gpt-oss-120b",
-            messages=messages,
-            tools=tools,
-            tool_choice="auto"
     )
     
     message = response.choices[0].message
+    
+    while message.tool_calls:
+    
+        messages.append(message)
 
-print(message.content)
+        for tool in message.tool_calls:
+
+            try:
+                function_name = tool.function.name
+                arguments = json.loads(tool.function.arguments)
+
+                result = execute_tool(function_name, arguments)
+                
+            
+            except json.JSONDecodeError:
+                result = "Error: Invalid JSON arguments!"
+            
+
+            messages.append({
+                "role": "tool",
+                "tool_call_id": tool.id,
+                "content": str(result)
+            })
+            
+        response = client.chat.completions.create(
+                model="openai/gpt-oss-120b",
+                messages=messages,
+                tools=tools,
+                tool_choice="auto"
+        )
+        
+        message = response.choices[0].message
+
+    print(message.content)
 
